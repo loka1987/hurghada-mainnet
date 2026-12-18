@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HURGHADA</title>
+  <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+  <style>
+    :root {
+      --teal: #087f83;
+      --teal-dark: #05666a;
+      --sand: #f4ead8;
+      --gold: #f5a623;
+      --text: #203536;
+      --muted: #718080;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; background: #f7faf9; color: var(--text); }
+    header { background: linear-gradient(135deg, var(--teal), var(--teal-dark)); color: #fff; padding: 22px 16px; text-align: center; }
+    header h1 { margin: 0 0 8px; letter-spacing: 2px; }
+    header p { margin: 0; }
+    nav { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 12px; background: #fff; flex-wrap: wrap; position: sticky; top: 0; z-index: 5; box-shadow: 0 2px 8px #0000000d; }
+    button, select, input, textarea { font: inherit; border: 0; border-radius: 9px; padding: 10px 14px; }
+    button { background: var(--teal); color: #fff; cursor: pointer; }
+    button:hover { background: var(--teal-dark); }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    button.tab { background: #eef4f3; color: var(--text); }
+    button.tab.active { background: var(--teal); color: #fff; }
+    button.chip { background: #eef4f3; color: var(--text); padding: 8px 14px; }
+    button.chip.active { background: var(--teal-dark); color: #fff; }
+    select { background: var(--sand); color: var(--text); cursor: pointer; }
+    input, textarea { background: #fff; border: 1px solid #d5e2e0; width: 100%; }
+    .container { max-width: 1050px; margin: auto; padding: 18px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .hero { background: var(--sand); border-radius: 16px; padding: 30px 20px; text-align: center; margin-bottom: 18px; }
+    .hero h2 { color: var(--teal-dark); margin-top: 0; }
+    .fact { background: #fff; border-radius: 12px; padding: 12px 16px; margin-top: 16px; min-height: 48px; transition: opacity .4s; }
+    .fact.fade { opacity: 0; }
+    .section-title { color: var(--teal-dark); margin: 26px 0 14px; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+    .card { background: #fff; border-radius: 14px; padding: 18px; text-align: center; box-shadow: 0 3px 12px #0000000b; display: flex; flex-direction: column; gap: 6px; }
+    .card h3 { margin: 4px 0; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .picture { background: var(--sand); border-radius: 12px; padding: 20px; font-size: 42px; margin-bottom: 6px; }
+    .price { color: var(--teal); font-weight: bold; margin: 6px 0; }
+    .tip { background: #edf5f3; border-radius: 10px; padding: 8px 10px; font-size: 13px; color: var(--teal-dark); }
+    .rating { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .stars { display: inline-flex; direction: ltr; }
+    .stars button { background: transparent; color: #cfd8d7; padding: 0 2px; font-size: 24px; line-height: 1.2; }
+    .stars button.on { color: var(--gold); }
+    .stars button:hover { background: transparent; transform: scale(1.15); }
+    .rating small { color: var(--muted); }
+    .cart { background: #fff; padding: 18px; border-radius: 14px; margin-top: 25px; }
+    .cart-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #eee; }
+    .qty { display: inline-flex; align-items: center; gap: 8px; }
+    .qty button { padding: 4px 11px; }
+    #status { padding: 12px; border-radius: 9px; background: #edf5f3; margin-top: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .review { background: #fff; border-radius: 12px; padding: 14px; margin-top: 10px; box-shadow: 0 3px 12px #0000000b; }
+    .review .who { font-weight: bold; }
+    .review p { margin: 6px 0 0; overflow-wrap: anywhere; }
+    .form { background: #fff; border-radius: 14px; padding: 18px; display: grid; gap: 10px; }
+    .big { text-align: center; }
+    .big .num { font-size: 40px; font-weight: bold; color: var(--teal-dark); }
+    #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--teal-dark); color: #fff; padding: 10px 18px; border-radius: 22px; opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 10; max-width: 90%; text-align: center; }
+    #toast.show { opacity: 1; }
+    footer { text-align: center; padding: 25px; background: var(--teal-dark); color: #fff; margin-top: 35px; }
+    @media (max-width: 500px) { .container { padding: 12px; } .hero { padding: 22px 12px; } }
+    @media (prefers-reduced-motion: reduce) { .fact, #toast { transition: none; } }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>HURGHADA</h1>
+    <p data-i18n="subtitle"></p>
+  </header>
+
+  <nav>
+    <button class="tab" data-page="home" data-i18n="navHome"></button>
+    <button class="tab" data-page="discover" data-i18n="navDiscover"></button>
+    <button class="tab" data-page="reviews" data-i18n="navReviews"></button>
+    <select id="language" aria-label="Language">
+      <option value="ar">العربية</option>
+      <option value="en">English</option>
+      <option value="de">Deutsch</option>
+    </select>
+    <button id="loginBtn"></button>
+    <button id="cartBtn"></button>
+  </nav>
+
+  <main class="container">
+    <!-- الصفحة الرئيسية -->
+    <div class="page" id="page-home">
+      <section class="hero">
+        <h2 data-i18n="welcome"></h2>
+        <p data-i18n="intro"></p>
+        <div class="fact" id="fact" aria-live="polite"></div>
+      </section>
+
+      <h2 class="section-title" data-i18n="shop"></h2>
+      <div class="chips" id="chips"></div>
+      <section class="grid" id="products"></section>
+
+      <section class="cart" id="cartSection">
+        <h2 data-i18n="cartTitle"></h2>
+        <div id="cartItems"></div>
+        <h3><span data-i18n="total"></span> <span id="total">0</span> π</h3>
+        <button id="payBtn"></button>
+        <div id="status"></div>
+      </section>
+    </div>
+
+    <!-- صفحة اكتشف الغردقة -->
+    <div class="page" id="page-discover">
+      <section class="hero">
+        <h2 data-i18n="discoverTitle"></h2>
+        <p data-i18n="discoverIntro"></p>
+      </section>
+      <section class="grid" id="attractions"></section>
+      <h2 class="section-title" data-i18n="tipsTitle"></h2>
+      <section class="grid" id="tips"></section>
+    </div>
+
+    <!-- صفحة التقييمات -->
+    <div class="page" id="page-reviews">
+      <section class="hero big">
+        <h2 data-i18n="reviewsTitle"></h2>
+        <div class="num" id="siteAvg">–</div>
+        <div class="rating" id="siteStars"></div>
+        <p data-i18n="reviewsIntro"></p>
+      </section>
+      <section class="form">
+        <input id="rvName" maxlength="40" data-i18n-ph="yourName">
+        <div class="rating"><div class="stars" id="rvPicker"></div></div>
+        <textarea id="rvText" rows="3" maxlength="300" data-i18n-ph="yourComment"></textarea>
+        <button id="rvSend" data-i18n="send"></button>
+      </section>
+      <div id="reviewList"></div>
+    </div>
+  </main>
+
+  <footer>HURGHADA © 2026</footer>
+  <div id="toast" role="status"></div>
+
+<script>
+  // ===== الإعدادات =====
+  const PI_SANDBOX = true; // غيّرها إلى false عند الإطلاق الحقيقي (Mainnet)
+  const API_APPROVE = "/api/pi/approve";
+  const API_COMPLETE = "/api/pi/complete";
+  const API_CANCEL = "/api/pi/cancel";
+  const API_RATINGS = "/api/ratings";   // GET => { "p1": {avg, count}, ... } | POST {target, stars}
+  const API_REVIEWS = "/api/reviews";   // GET => [{name, stars, text, date}] | POST {name, stars, text}
+
+  // ===== الحالة =====
+  let piUser = null;
+  let piAccessToken = null;
+  let pendingIncomplete = null;
+  let paymentInProgress = false;
+  let currentLanguage = "ar";
+  let currentPage = "home";
+  let currentCat = "all";
+  let draftStars = 0;
+  let serverRatings = {};
+  let serverReviews = null;
+
+  const store = {
+    get(key, fallback) {
+      try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+      catch (e) { return fallback; }
+    },
+    set(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore */ }
+    }
+  };
+
+  let cart = store.get("hg_cart", {});          // { productId: qty }
+  let myRatings = store.get("hg_my_ratings", {}); // { target: stars }
+  let localReviews = store.get("hg_reviews", []);
+
+  // ===== البيانات =====
+  const products = [
+    { id: 1, cat: "gifts", icon: "☕", price: 1, names: { ar: "كوب الغردقة", en: "Hurghada Mug", de: "Hurghada Tasse" } },
+    { id: 2, cat: "gifts", icon: "👜", price: 2, names: { ar: "حقيبة الشاطئ", en: "Beach Bag", de: "Strandtasche" } },
+    { id: 3, cat: "gifts", icon: "🧢", price: 3, names: { ar: "قبعة الشاطئ", en: "Beach Cap", de: "Strandkappe" } },
+    { id: 4, cat: "gifts", icon: "🧲", price: 1, names: { ar: "مغناطيس تذكاري", en: "Souvenir Magnet", de: "Souvenir-Magnet" } },
+    { id: 5, cat: "exp", icon: "🌊", price: 5, names: { ar: "تجربة البحر", en: "Sea Experience", de: "Meereserlebnis" } },
+    { id: 6, cat: "exp", icon: "🤿", price: 8, names: { ar: "رحلة غطس", en: "Snorkeling Trip", de: "Schnorchelausflug" } },
+    { id: 7, cat: "exp", icon: "🏜️", price: 10, names: { ar: "سفاري الصحراء", en: "Desert Safari", de: "Wüstensafari" } }
+  ];
+
+  const attractions = [
+    { id: "a1", icon: "🏝️",
+      names: { ar: "جزيرة الجفتون", en: "Giftun Island", de: "Giftun-Insel" },
+      desc: { ar: "شواطئ رملية ومياه صافية وشعاب مرجانية مناسبة للغطس.", en: "Sandy beaches, clear water and coral reefs ideal for snorkeling.", de: "Sandstrände, klares Wasser und Korallenriffe zum Schnorcheln." },
+      tip: { ar: "اذهب مبكراً لتتجنب الزحام.", en: "Go early to avoid the crowds.", de: "Früh hingehen, um die Menschenmengen zu meiden." } },
+    { id: "a2", icon: "⛵",
+      names: { ar: "مرسى الغردقة", en: "Hurghada Marina", de: "Hurghada Marina" },
+      desc: { ar: "ممشى على البحر مع مطاعم ومقاهي ومراكب.", en: "A seaside promenade with restaurants, cafes and boats.", de: "Eine Promenade am Meer mit Restaurants, Cafés und Booten." },
+      tip: { ar: "الأجمل وقت الغروب.", en: "Best at sunset.", de: "Am schönsten bei Sonnenuntergang." } },
+    { id: "a3", icon: "🏘️",
+      names: { ar: "السقالة", en: "Sakkala (Old Town)", de: "Sakkala (Altstadt)" },
+      desc: { ar: "قلب الغردقة القديم بأسواقه ومطاعمه المحلية.", en: "The old heart of Hurghada with local markets and eateries.", de: "Das alte Herz von Hurghada mit Märkten und Lokalen." },
+      tip: { ar: "جرّب الأكل المحلي والمشروبات التقليدية.", en: "Try the local food and traditional drinks.", de: "Probiere lokales Essen und traditionelle Getränke." } },
+    { id: "a4", icon: "🌴",
+      names: { ar: "سهل حشيش", en: "Sahl Hasheesh", de: "Sahl Hasheesh" },
+      desc: { ar: "خليج هادئ وشاطئ جميل ومنطقة راقية للاسترخاء.", en: "A calm bay with a lovely beach, great for relaxing.", de: "Eine ruhige Bucht mit schönem Strand zum Entspannen." },
+      tip: { ar: "مناسب للعائلات والاسترخاء.", en: "Great for families and relaxing.", de: "Ideal für Familien und zum Entspannen." } },
+    { id: "a5", icon: "🐪",
+      names: { ar: "سفاري الصحراء", en: "Desert Safari", de: "Wüstensafari" },
+      desc: { ar: "رحلات بالدراجات الرباعية والجمال وعشاء بدوي تحت النجوم.", en: "Quad bikes, camels and a Bedouin dinner under the stars.", de: "Quads, Kamele und ein Beduinen-Abendessen unter den Sternen." },
+      tip: { ar: "خذ نظارة وغطاء للرأس.", en: "Bring sunglasses and a head cover.", de: "Sonnenbrille und Kopfbedeckung mitnehmen." } }
+  ];
+
+  const translations = {
+    ar: {
+      subtitle: "اكتشف الغردقة وتسوق وادفع باستخدام Pi",
+      navHome: "الرئيسية", navDiscover: "اكتشف الغردقة", navReviews: "التقييمات",
+      login: "تسجيل الدخول بواسطة Pi", signedIn: "تم تسجيل الدخول",
+      cart: "السلة",
+      welcome: "مرحباً بك في الغردقة",
+      intro: "اكتشف المنتجات والتجارب المميزة في مدينة البحر الأحمر.",
+      shop: "متجر الغردقة", all: "الكل", gifts: "هدايا", exp: "تجارب",
+      add: "أضف للسلة", remove: "حذف",
+      cartTitle: "سلة المشتريات", empty: "السلة فارغة", total: "الإجمالي:", pay: "الدفع باستخدام Pi",
+      loginFirst: "سجّل الدخول باستخدام Pi أولاً.",
+      loginSuccess: "تم تسجيل الدخول بنجاح.",
+      loginError: "تعذر تسجيل الدخول: ",
+      added: "تمت إضافة المنتج إلى السلة.",
+      busy: "جاري الدفع، انتظر حتى تنتهي العملية.",
+      paymentStart: "جاري تجهيز عملية الدفع...",
+      paymentSuccess: "تم تأكيد الدفع بنجاح! شكراً لك 💙 لا تنسَ تقييمنا.",
+      paymentCancel: "تم إلغاء الدفع.",
+      paymentError: "حدث خطأ في الدفع: ",
+      backendError: "تعذر تأكيد العملية من الخادم: ",
+      noItems: "السلة فارغة.",
+      noSdk: "Pi SDK غير متاح. افتح التطبيق من Pi Browser.",
+      incomplete: "تم العثور على دفعة غير مكتملة وجاري إنهاؤها...",
+      incompleteDone: "تم إنهاء الدفعة السابقة.",
+      yourRating: "تقييمك: ", noRatings: "لا تقييمات بعد", rateThanks: "شكراً على تقييمك!",
+      discoverTitle: "اكتشف الغردقة",
+      discoverIntro: "أجمل الأماكن التي يمكنك زيارتها، وقيّم تجربتك.",
+      tipsTitle: "نصائح للزائر",
+      tip1: "☀️ الشمس قوية: لا تنسَ واقي الشمس والماء.",
+      tip2: "🐠 احترم الشعاب المرجانية ولا تلمسها.",
+      tip3: "🕓 أفضل وقت للغطس غالباً في الصباح.",
+      reviewsTitle: "تقييم HURGHADA",
+      reviewsIntro: "رأيك يهمنا! قيّم تجربتك واكتب تعليقاً.",
+      yourName: "اسمك", yourComment: "اكتب تعليقك (اختياري)",
+      send: "إرسال التقييم", pickStars: "اختر عدد النجوم أولاً.",
+      reviewThanks: "تم إرسال تقييمك، شكراً!", noReviews: "لا تعليقات بعد. كن أول من يقيّم!",
+      didYouKnow: "هل تعلم؟ ",
+      facts: [
+        "الغردقة كانت قرية صيد صغيرة قبل أن تصبح وجهة سياحية عالمية.",
+        "البحر الأحمر يضم أكثر من ألف نوع من الأسماك.",
+        "جزر الجفتون منطقة محمية لحماية الشعاب المرجانية.",
+        "الغردقة مشمسة تقريباً طوال العام."
+      ]
+    },
+    en: {
+      subtitle: "Discover Hurghada, shop and pay with Pi",
+      navHome: "Home", navDiscover: "Discover", navReviews: "Reviews",
+      login: "Sign in with Pi", signedIn: "Signed in",
+      cart: "Cart",
+      welcome: "Welcome to Hurghada",
+      intro: "Discover special products and experiences in the Red Sea city.",
+      shop: "Hurghada Shop", all: "All", gifts: "Gifts", exp: "Experiences",
+      add: "Add to cart", remove: "Remove",
+      cartTitle: "Shopping Cart", empty: "Your cart is empty", total: "Total:", pay: "Pay with Pi",
+      loginFirst: "Please sign in with Pi first.",
+      loginSuccess: "Successfully signed in.",
+      loginError: "Login failed: ",
+      added: "Product added to cart.",
+      busy: "Payment in progress, please wait.",
+      paymentStart: "Preparing payment...",
+      paymentSuccess: "Payment completed! Thank you 💙 Please rate us.",
+      paymentCancel: "Payment cancelled.",
+      paymentError: "Payment error: ",
+      backendError: "Server confirmation failed: ",
+      noItems: "Your cart is empty.",
+      noSdk: "Pi SDK is not available. Open this app in Pi Browser.",
+      incomplete: "Found an incomplete payment, finishing it...",
+      incompleteDone: "The previous payment was finished.",
+      yourRating: "Your rating: ", noRatings: "No ratings yet", rateThanks: "Thanks for your rating!",
+      discoverTitle: "Discover Hurghada",
+      discoverIntro: "The best places to visit. Rate your experience.",
+      tipsTitle: "Visitor tips",
+      tip1: "☀️ The sun is strong: bring sunscreen and water.",
+      tip2: "🐠 Respect the coral reefs and don't touch them.",
+      tip3: "🕓 Mornings are usually best for snorkeling.",
+      reviewsTitle: "Rate HURGHADA",
+      reviewsIntro: "Your opinion matters! Rate your experience and leave a comment.",
+      yourName: "Your name", yourComment: "Write a comment (optional)",
+      send: "Submit rating", pickStars: "Please pick the number of stars first.",
+      reviewThanks: "Your review was sent, thank you!", noReviews: "No comments yet. Be the first!",
+      didYouKnow: "Did you know? ",
+      facts: [
+        "Hurghada was a small fishing village before becoming a world tourist destination.",
+        "The Red Sea is home to more than a thousand fish species.",
+        "The Giftun Islands are a protected area for coral reefs.",
+        "Hurghada is sunny almost all year round."
+      ]
+    },
+    de: {
+      subtitle: "Entdecke Hurghada, kaufe ein und bezahle mit Pi",
+      navHome: "Start", navDiscover: "Entdecken", navReviews: "Bewertungen",
+      login: "Mit Pi anmelden", signedIn: "Angemeldet",
+      cart: "Warenkorb",
+      welcome: "Willkommen in Hurghada",
+      intro: "Entdecke besondere Produkte und Erlebnisse am Roten Meer.",
+      shop: "Hurghada Shop", all: "Alle", gifts: "Geschenke", exp: "Erlebnisse",
+      add: "In den Warenkorb", remove: "Entfernen",
+      cartTitle: "Warenkorb", empty: "Der Warenkorb ist leer", total: "Gesamt:", pay: "Mit Pi bezahlen",
+      loginFirst: "Bitte melde dich zuerst mit Pi an.",
+      loginSuccess: "Erfolgreich angemeldet.",
+      loginError: "Anmeldung fehlgeschlagen: ",
+      added: "Produkt wurde hinzugefügt.",
+      busy: "Zahlung läuft, bitte warten.",
+      paymentStart: "Zahlung wird vorbereitet...",
+      paymentSuccess: "Zahlung abgeschlossen! Danke 💙 Bitte bewerte uns.",
+      paymentCancel: "Zahlung abgebrochen.",
+      paymentError: "Zahlungsfehler: ",
+      backendError: "Serverbestätigung fehlgeschlagen: ",
+      noItems: "Der Warenkorb ist leer.",
+      noSdk: "Pi SDK nicht verfügbar. Öffne die App im Pi Browser.",
+      incomplete: "Unvollständige Zahlung gefunden, wird abgeschlossen...",
+      incompleteDone: "Die vorherige Zahlung wurde abgeschlossen.",
+      yourRating: "Deine Bewertung: ", noRatings: "Noch keine Bewertungen", rateThanks: "Danke für deine Bewertung!",
+      discoverTitle: "Hurghada entdecken",
+      discoverIntro: "Die schönsten Orte zum Besuchen. Bewerte dein Erlebnis.",
+      tipsTitle: "Tipps für Besucher",
+      tip1: "☀️ Die Sonne ist stark: Sonnencreme und Wasser mitnehmen.",
+      tip2: "🐠 Respektiere die Korallenriffe und berühre sie nicht.",
+      tip3: "🕓 Morgens ist es meist am besten zum Schnorcheln.",
+      reviewsTitle: "HURGHADA bewerten",
+      reviewsIntro: "Deine Meinung zählt! Bewerte dein Erlebnis und schreibe einen Kommentar.",
+      yourName: "Dein Name", yourComment: "Kommentar schreiben (optional)",
+      send: "Bewertung senden", pickStars: "Bitte wähle zuerst die Sterne.",
+      reviewThanks: "Deine Bewertung wurde gesendet, danke!", noReviews: "Noch keine Kommentare. Sei der Erste!",
+      didYouKnow: "Wusstest du? ",
+      facts: [
+        "Hurghada war ein kleines Fischerdorf, bevor es ein Touristenziel wurde.",
+        "Im Roten Meer leben über tausend Fischarten.",
+        "Die Giftun-Inseln sind ein Schutzgebiet für Korallenriffe.",
+        "In Hurghada scheint fast das ganze Jahr die Sonne."
+      ]
+    }
+  };
+
+  // ===== أدوات مساعدة =====
+  const $ = id => document.getElementById(id);
+  const t = key => translations[currentLanguage][key];
+  const pname = p => p.names[currentLanguage] || p.names.en;
+
+  function setStatus(message) { $("status").textContent = message; }
+
+  let toastTimer;
+  function toast(message) {
+    const el = $("toast");
+    el.textContent = message;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  function cartTotal() {
+    return Object.entries(cart).reduce((sum, [id, qty]) => {
+      const p = products.find(x => x.id === Number(id));
+      return sum + (p ? p.price * qty : 0);
+    }, 0);
+  }
+  function cartCount() { return Object.values(cart).reduce((a, b) => a + b, 0); }
+  function saveCart() { store.set("hg_cart", cart); }
+
+  // ===== النجوم والتقييم =====
+  function getStats(target) {
+    const s = serverRatings[target];
+    if (s && s.count) return s;
+    const mine = myRatings[target];
+    return mine ? { avg: mine, count: 1 } : { avg: 0, count: 0 };
+  }
+
+  function starRow(value, onPick) {
+    const row = document.createElement("div");
+    row.className = "stars";
+    for (let i = 1; i <= 5; i++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = "★";
+      b.setAttribute("aria-label", i + " / 5");
+      if (i <= Math.round(value)) b.classList.add("on");
+      if (onPick) b.onclick = () => onPick(i);
+      else { b.disabled = true; b.style.cursor = "default"; b.style.opacity = 1; }
+      row.appendChild(b);
+    }
+    return row;
+  }
+
+  function ratingBlock(target) {
+    const wrap = document.createElement("div");
+    wrap.className = "rating";
+    const stats = getStats(target);
+    wrap.appendChild(starRow(myRatings[target] || stats.avg, stars => rate(target, stars)));
+    const small = document.createElement("small");
+    small.textContent = stats.count
+      ? stats.avg.toFixed(1) + " (" + stats.count + ")" + (myRatings[target] ? " · " + t("yourRating") + myRatings[target] : "")
+      : t("noRatings");
+    wrap.appendChild(small);
+    return wrap;
+  }
+
+  async function rate(target, stars) {
+    myRatings[target] = stars;
+    store.set("hg_my_ratings", myRatings);
+    renderAll();
+    toast(t("rateThanks"));
+    try {
+      await apiFetch(API_RATINGS, { method: "POST", body: JSON.stringify({ target, stars }) });
+      await loadRatings();
+      renderAll();
+    } catch (e) { /* يعمل التقييم محلياً إذا لم يتوفر الخادم */ }
+  }
+
+  async function apiFetch(url, options) {
+    const headers = { "Content-Type": "application/json" };
+    if (piAccessToken) headers["Authorization"] = "Bearer " + piAccessToken;
+    const response = await fetch(url, Object.assign({ headers }, options));
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || result.message || "HTTP " + response.status);
+    return result;
+  }
+
+  async function loadRatings() {
+    try {
+      const data = await apiFetch(API_RATINGS);
+      if (data && typeof data === "object") serverRatings = data;
+    } catch (e) { /* تجاهل */ }
+  }
+
+  async function loadReviews() {
+    try {
+      const data = await apiFetch(API_REVIEWS);
+      if (Array.isArray(data)) serverReviews = data;
+    } catch (e) { /* تجاهل */ }
+  }
+
+  // ===== العرض =====
+  function renderChips() {
+    const box = $("chips");
+    box.innerHTML = "";
+    ["all", "gifts", "exp"].forEach(cat => {
+      const b = document.createElement("button");
+      b.className = "chip" + (currentCat === cat ? " active" : "");
+      b.textContent = t(cat);
+      b.onclick = () => { currentCat = cat; renderChips(); renderProducts(); };
+      box.appendChild(b);
+    });
+  }
+
+  function renderProducts() {
+    const box = $("products");
+    box.innerHTML = "";
+    products.filter(p => currentCat === "all" || p.cat === currentCat).forEach(p => {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      const pic = document.createElement("div");
+      pic.className = "picture";
+      pic.textContent = p.icon;
+
+      const name = document.createElement("h3");
+      name.textContent = pname(p);
+
+      const price = document.createElement("div");
+      price.className = "price";
+      price.textContent = p.price + " π";
+
+      const add = document.createElement("button");
+      add.textContent = t("add");
+      add.onclick = () => addToCart(p.id);
+
+      card.append(pic, name, ratingBlock("p" + p.id), price, add);
+      box.appendChild(card);
+    });
+  }
+
+  function renderAttractions() {
+    const box = $("attractions");
+    box.innerHTML = "";
+    attractions.forEach(a => {
+      const card = document.createElement("div");
+      card.className = "card";
+      const pic = document.createElement("div");
+      pic.className = "picture";
+      pic.textContent = a.icon;
+      const name = document.createElement("h3");
+      name.textContent = a.names[currentLanguage];
+      const desc = document.createElement("p");
+      desc.textContent = a.desc[currentLanguage];
+      const tip = document.createElement("div");
+      tip.className = "tip";
+      tip.textContent = "💡 " + a.tip[currentLanguage];
+      card.append(pic, name, desc, tip, ratingBlock(a.id));
+      box.appendChild(card);
+    });
+
+    const tips = $("tips");
+    tips.innerHTML = "";
+    ["tip1", "tip2", "tip3"].forEach(k => {
+      const c = document.createElement("div");
+      c.className = "card";
+      const p = document.createElement("p");
+      p.textContent = t(k);
+      c.appendChild(p);
+      tips.appendChild(c);
+    });
+  }
+
+  function renderCart() {
+    const box = $("cartItems");
+    box.innerHTML = "";
+    const entries = Object.entries(cart).filter(([id]) => products.some(p => p.id === Number(id)));
+
+    if (entries.length === 0) {
+      box.textContent = t("empty");
+    } else {
+      entries.forEach(([id, qty]) => {
+        const p = products.find(x => x.id === Number(id));
+        const row = document.createElement("div");
+        row.className = "cart-item";
+
+        const label = document.createElement("span");
+        label.textContent = p.icon + " " + pname(p) + " — " + (p.price * qty) + " π";
+
+        const controls = document.createElement("span");
+        controls.className = "qty";
+        const minus = document.createElement("button");
+        minus.textContent = "−";
+        minus.setAttribute("aria-label", t("remove"));
+        minus.onclick = () => changeQty(p.id, -1);
+        const num = document.createElement("span");
+        num.textContent = qty;
+        const plus = document.createElement("button");
+        plus.textContent = "+";
+        plus.onclick = () => changeQty(p.id, 1);
+        minus.disabled = plus.disabled = paymentInProgress;
+        controls.append(minus, num, plus);
+
+        row.append(label, controls);
+        box.appendChild(row);
+      });
+    }
+
+    $("total").textContent = cartTotal();
+    $("cartBtn").textContent = "🛒 " + t("cart") + (cartCount() ? " (" + cartCount() + ")" : "");
+    $("payBtn").disabled = paymentInProgress;
+  }
+
+  function renderReviews() {
+    const stats = getStats("site");
+    $("siteAvg").textContent = stats.count ? stats.avg.toFixed(1) : "–";
+    const siteStars = $("siteStars");
+    siteStars.innerHTML = "";
+    siteStars.appendChild(starRow(stats.avg, null));
+    const small = document.createElement("small");
+    small.textContent = stats.count ? "(" + stats.count + ")" : t("noRatings");
+    siteStars.appendChild(small);
+
+    const picker = $("rvPicker");
+    picker.innerHTML = "";
+    picker.appendChild(starRow(draftStars, n => { draftStars = n; renderReviews(); }));
+
+    const list = $("reviewList");
+    list.innerHTML = "";
+    const reviews = (serverReviews || localReviews).slice().reverse();
+    if (reviews.length === 0) {
+      const empty = document.createElement("p");
+      empty.style.textAlign = "center";
+      empty.textContent = t("noReviews");
+      list.appendChild(empty);
+    }
+    reviews.slice(0, 50).forEach(r => {
+      const item = document.createElement("div");
+      item.className = "review";
+      const who = document.createElement("div");
+      who.className = "who";
+      who.textContent = (r.name || "Pi User");
+      const text = document.createElement("p");
+      text.textContent = r.text || "";
+      item.append(who, starRow(Number(r.stars) || 0, null));
+      if (r.text) item.appendChild(text);
+      list.appendChild(item);
+    });
+  }
+
+  function renderAll() {
+    renderChips();
+    renderProducts();
+    renderAttractions();
+    renderCart();
+    renderReviews();
+  }
+
+  function applyTranslations() {
+    document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll("[data-i18n-ph]").forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+    $("loginBtn").textContent = piUser ? t("signedIn") : t("login");
+    $("payBtn").textContent = t("pay");
+    $("rvName").placeholder = t("yourName");
+  }
+
+  function changeLanguage() {
+    currentLanguage = $("language").value;
+    document.documentElement.lang = currentLanguage;
+    document.documentElement.dir = currentLanguage === "ar" ? "rtl" : "ltr";
+    applyTranslations();
+    renderAll();
+    showFact(true);
+    if (!paymentInProgress) setStatus(piUser ? "" : t("loginFirst"));
+  }
+
+  // ===== الصفحات =====
+  function showPage(page) {
+    currentPage = page;
+    document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + page));
+    document.querySelectorAll("button.tab").forEach(b => b.classList.toggle("active", b.dataset.page === page));
+    window.scrollTo({ top: 0 });
+  }
+
+  // ===== حقيقة متغيرة =====
+  let factIndex = 0;
+  function showFact(immediate) {
+    const el = $("fact");
+    const facts = t("facts");
+    const apply = () => { el.textContent = "💡 " + t("didYouKnow") + facts[factIndex % facts.length]; el.classList.remove("fade"); };
+    if (immediate) { apply(); return; }
+    el.classList.add("fade");
+    setTimeout(() => { factIndex++; apply(); }, 400);
+  }
+
+  // ===== السلة =====
+  function addToCart(id) {
+    if (paymentInProgress) { setStatus(t("busy")); return; }
+    cart[id] = (cart[id] || 0) + 1;
+    saveCart();
+    renderCart();
+    toast(t("added"));
+  }
+
+  function changeQty(id, delta) {
+    if (paymentInProgress) return;
+    cart[id] = (cart[id] || 0) + delta;
+    if (cart[id] <= 0) delete cart[id];
+    saveCart();
+    renderCart();
+  }
+
+  // ===== Pi: الدخول =====
+  async function loginPi() {
+    if (!window.Pi) { setStatus(t("noSdk")); return; }
+    try {
+      const auth = await window.Pi.authenticate(["username", "payments"], onIncompletePaymentFound);
+      piUser = auth.user;
+      piAccessToken = auth.accessToken;
+      $("loginBtn").textContent = t("signedIn");
+      if (!$("rvName").value) $("rvName").value = piUser.username;
+      setStatus(t("loginSuccess") + " @" + piUser.username);
+      await handleIncomplete();
+    } catch (error) {
+      setStatus(t("loginError") + ((error && error.message) || error));
+    }
+  }
+
+  // الدفعة غير المكتملة تصل أثناء authenticate قبل توفر التوكن، لذلك نحفظها ونعالجها بعد الدخول
+  function onIncompletePaymentFound(payment) {
+    pendingIncomplete = payment;
+  }
+
+  async function handleIncomplete() {
+    if (!pendingIncomplete) return;
+    const payment = pendingIncomplete;
+    pendingIncomplete = null;
+    setStatus(t("incomplete"));
+    try {
+      const txid = payment.transaction && payment.transaction.txid;
+      if (txid) {
+        await sendToBackend(API_COMPLETE, { paymentId: payment.identifier, txid });
+      } else {
+        await sendToBackend(API_CANCEL, { paymentId: payment.identifier });
+      }
+      setStatus(t("incompleteDone"));
+    } catch (error) {
+      setStatus(t("backendError") + error.message);
+    }
+  }
+
+  async function sendToBackend(url, data) {
+    return apiFetch(url, { method: "POST", body: JSON.stringify(data) });
+  }
+
+  // ===== Pi: الدفع =====
+  function finishPayment() {
+    paymentInProgress = false;
+    renderCart();
+  }
+
+  async function payWithPi() {
+    if (!piUser || !piAccessToken) { setStatus(t("loginFirst")); return; }
+    if (cartCount() === 0) { setStatus(t("noItems")); return; }
+    if (paymentInProgress) return;
+    if (!window.Pi) { setStatus(t("noSdk")); return; }
+
+    const amount = cartTotal();
+    // نرسل المعرفات والكميات فقط؛ يجب أن يحسب الخادم السعر بنفسه
+    const orderItems = Object.entries(cart).map(([id, qty]) => ({ id: Number(id), qty }));
+
+    paymentInProgress = true;
+    renderCart();
+    setStatus(t("paymentStart"));
+
+    try {
+      await window.Pi.createPayment(
+        {
+          amount: amount,
+          memo: "HURGHADA Shop Order",
+          metadata: { items: orderItems, username: piUser.username }
+        },
+        {
+          onReadyForServerApproval: async (paymentId) => {
+            try {
+              await sendToBackend(API_APPROVE, { paymentId });
+            } catch (error) {
+              setStatus(t("backendError") + error.message);
+              finishPayment();
+            }
+          },
+          onReadyForServerCompletion: async (paymentId, txid) => {
+            try {
+              await sendToBackend(API_COMPLETE, { paymentId, txid });
+              cart = {};
+              saveCart();
+              setStatus(t("paymentSuccess"));
+              toast(t("paymentSuccess"));
+            } catch (error) {
+              setStatus(t("backendError") + error.message);
+            } finally {
+              finishPayment();
+            }
+          },
+          onCancel: (paymentId) => {
+            console.log("Payment cancelled:", paymentId);
+            setStatus(t("paymentCancel"));
+            finishPayment();
+          },
+          onError: (error, payment) => {
+            console.error("Pi payment error:", error, payment);
+            setStatus(t("paymentError") + ((error && error.message) || error));
+            finishPayment();
+          }
+        }
+      );
+    } catch (error) {
+      setStatus(t("paymentError") + ((error && error.message) || error));
+      finishPayment();
+    }
+  }
+
+  // ===== إرسال تعليق =====
+  async function sendReview() {
+    if (!draftStars) { toast(t("pickStars")); return; }
+    const review = {
+      name: $("rvName").value.trim().slice(0, 40) || (piUser ? piUser.username : "Pi User"),
+      stars: draftStars,
+      text: $("rvText").value.trim().slice(0, 300),
+      date: new Date().toISOString()
+    };
+    localReviews.push(review);
+    localReviews = localReviews.slice(-50);
+    store.set("hg_reviews", localReviews);
+    myRatings["site"] = review.stars;
+    store.set("hg_my_ratings", myRatings);
+    $("rvText").value = "";
+    draftStars = 0;
+    renderAll();
+    toast(t("reviewThanks"));
+
+    try {
+      await apiFetch(API_REVIEWS, { method: "POST", body: JSON.stringify(review) });
+      await apiFetch(API_RATINGS, { method: "POST", body: JSON.stringify({ target: "site", stars: review.stars }) });
+      await Promise.all([loadReviews(), loadRatings()]);
+      renderAll();
+    } catch (e) { /* يبقى محفوظاً محلياً */ }
+  }
+
+  // ===== التشغيل =====
+  document.querySelectorAll("button.tab").forEach(b => { b.onclick = () => showPage(b.dataset.page); });
+  $("language").onchange = changeLanguage;
+  $("loginBtn").onclick = loginPi;
+  $("cartBtn").onclick = () => { showPage("home"); $("cartSection").scrollIntoView({ behavior: "smooth" }); };
+  $("payBtn").onclick = payWithPi;
+  $("rvSend").onclick = sendReview;
+
+  if (window.Pi) {
+    try { window.Pi.init({ version: "2.0", sandbox: PI_SANDBOX }); }
+    catch (error) { console.error("Pi initialization error:", error); }
+  }
+
+  showPage("home");
+  changeLanguage();
+  setInterval(() => showFact(false), 7000);
+  loadRatings().then(renderAll);
+  loadReviews().then(renderReviews);
+</script>
+</body>
+</html>
